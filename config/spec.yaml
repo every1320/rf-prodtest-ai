@@ -1,0 +1,63 @@
+# =============================================================================
+# Test limits and judgement criteria (spec.yaml) - public synthetic scenario
+# -----------------------------------------------------------------------------
+# A *synthetic* spec for a phased-array transmit module in 5G NR FR2 band n260 (37-40 GHz).
+# Channel plan, EIRP and power limits are examples, not real product values; the EVM limit is the
+# public 3GPP requirement (256QAM 3.5%).
+# Put a real spec in the same format at config/spec.local.yaml and it is used automatically (gitignored).
+# Precedence: --spec option > env ETA_SPEC > config/spec.local.yaml > config/spec.yaml
+# =============================================================================
+
+eirp:
+  target_dbm: 43.0          # EIRP test setpoint (example)
+  tolerance_db: 0.5         # outside 43 ± 0.5 dBm -> measurement invalid -> Retest
+
+power:                      # DC power limits per beam state (at EIRP 43 dBm, 9 V supply) - example values
+  min_w: 18.0
+  max_w: 21.5
+  nominal_supply_v: 9.0
+
+evm:                        # 5G NR 256QAM, %rms
+  pass_max_pct: 3.15        # <= 3.15% -> Pass (Bin 1)  = 90% of the 3GPP limit
+  marginal_max_pct: 3.5     # <= 3.5%  -> Marginal (Bin 2), above -> Fail (Bin 9)  = 3GPP TS 38.104 256QAM limit
+
+retest:
+  max_retests: 2            # max retests after the first test (3 attempts in total)
+  station_alert_ratio: 2.0  # alert when a station Retest rate exceeds N x the overall average
+
+ai:
+  retest_skip_below: 0.2    # recommend skipping the retest below this recovery probability
+  anomaly_flag_pct: 2.0     # flag the top N% anomaly scores among spec-passing units
+
+assumptions:                # assumptions used to convert counts to time in the comparison report
+  retest_point_seconds: 30  # time to retest one point (switch channel/beam + reset EIRP + measure)
+
+bins:
+  Pass: 1
+  Marginal: 2
+  Fail: 9
+
+waveform:
+  standard: "5G NR FR2 (n260)"
+  modulation: "256QAM"
+  evm_reference: "3GPP TS 38.104 (256QAM 3.5 %)"
+
+# -----------------------------------------------------------------------------
+# Frequency plan: superheterodyne - fixed IF, LO tuned per channel.  LO (MHz) = RF - IF
+# Synthetic channel layout inside n260 (37,000-40,000 MHz)
+# -----------------------------------------------------------------------------
+freq_plan:
+  if_mhz: 9000
+  plans:
+    "400":
+      bandwidth_mhz: 400
+      channels: {1: 37400, 2: 37800, 3: 38200, 4: 38600, 5: 39000, 6: 39400, 7: 39800}
+    "100":
+      bandwidth_mhz: 100
+      channels: {11: 37150, 12: 37550, 13: 37950, 14: 38350, 15: 38750, 16: 39150, 17: 39550, 18: 39950}
+
+# Beam-steering states (phased array). Every channel is measured in all three states
+beams:
+  B0: {az_deg: 0, el_deg: 0}      # boresight
+  AZ30: {az_deg: 30, el_deg: 0}   # steered 30 deg in azimuth
+  EL30: {az_deg: 0, el_deg: 30}   # steered 30 deg in elevation

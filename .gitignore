@@ -1,0 +1,20 @@
+# Real spec (local only - never commit)
+config/spec.local.yaml
+
+# Generated outputs (re-created by demo)
+data/
+models/
+reports/
+
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+venv/
+.venv/
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
