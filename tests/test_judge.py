@@ -264,3 +264,22 @@ def test_pdf_temp_cleanup_tolerates_locked_files(tmp_path, monkeypatch):
     monkeypatch.setattr(pdf.shutil, "rmtree", locked)
     monkeypatch.setattr(pdf.time, "sleep", lambda s: None)
     pdf._remove_quietly(str(d))      # must finish without raising
+
+
+def test_weekly_alerts_need_a_clear_unit_level_excess():
+    from eta.judge import weekly_alerts
+    weeks = pd.date_range("2027-01-04", periods=4, freq="7D")
+    weekly = pd.DataFrame({"ST1": [0.01, 0.05, 0.05, 0.01], "ST2": [0.01, 0.03, 0.01, 0.01]}, index=weeks)
+    n = pd.DataFrame({"ST1": [100, 100, 100, 100], "ST2": [20, 20, 20, 20]}, index=weeks)
+    # ST1: 30 of 100 units retested (clear drift); ST2: 3 of 20 (2-3x on paper, but only random noise)
+    k = pd.DataFrame({"ST1": [5, 30, 30, 5], "ST2": [1, 3, 1, 1]}, index=weeks)
+    alerts = weekly_alerts(weekly, 0.01, SPEC, (k, n, 0.05))
+    assert alerts == ["ST1 (weeks 01/11-01/24, up to 5.0x)"]
+    # without unit counts the plain ratio rule still applies (both stations exceed 2x)
+    assert len(weekly_alerts(weekly, 0.01, SPEC)) == 2
+
+
+def test_weekly_alert_ranges_are_split_when_not_consecutive():
+    from eta.judge import _week_ranges
+    w = [pd.Timestamp("2026-12-14"), pd.Timestamp("2027-01-25"), pd.Timestamp("2027-02-01")]
+    assert _week_ranges(w) == "12/14-12/20, 01/25-02/07"

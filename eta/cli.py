@@ -11,7 +11,7 @@
   python -m eta.cli judge    --input data/batch2 --truth data/batch2/truth.csv --out reports/batch2_after \\
                              --comparison reports/comparison.html
 
-  python -m eta.cli demo     # all 4 steps above in one go
+  python -m eta.cli demo     # all 4 steps above in one go (add --no-pdf to skip PDFs)
 
   # PDF: train and judge also save a PDF next to each HTML report (turn off with --no-pdf)
   python -m eta.cli pdf --input reports/report_all.html     # convert an existing HTML report to PDF
@@ -178,7 +178,8 @@ def main(argv=None):
     q.add_argument("--input", required=True, help="HTML file")
     q.add_argument("--output", default=None, help="PDF path (default: same name, .pdf)")
 
-    sub.add_parser("demo", help="run everything: generate -> train -> generate new batch -> judge")
+    d = sub.add_parser("demo", help="run everything: generate -> train -> generate new batch -> judge")
+    d.add_argument("--no-pdf", action="store_true", help="turn off PDF export")
 
     a = p.parse_args(argv)
     spec = load_spec(a.spec)
@@ -195,16 +196,17 @@ def main(argv=None):
     elif a.cmd == "demo":
         print(f"[spec] {spec.source}")
         pre = ["--spec", a.spec] if a.spec else []
+        nopdf = ["--no-pdf"] if a.no_pdf else []
         main(pre + ["generate", "--units", "50000", "--seed", "42", "--start", "2026-09-01", "--days", "90",
               "--prefix", "SN", "--out", str(ROOT / "data" / "batch1"),
               "--drift-station", "ST3", "--drift-start", "2026-11-02", "--drift-end", "2026-11-15"])
-        main(pre + ["train"])
+        main(pre + ["train"] + nopdf)
         main(pre + ["generate", "--units", "50000", "--seed", "7", "--start", "2026-12-01", "--days", "90",
               "--prefix", "NW", "--out", str(ROOT / "data" / "batch2"),
               "--drift-station", "ST2", "--drift-start", "2027-01-18", "--drift-end", "2027-01-31"])
         main(pre + ["judge", "--input", str(ROOT / "data" / "batch2"), "--truth", str(ROOT / "data" / "batch2" / "truth.csv"),
               "--comparison", str(ROOT / "reports" / "comparison.html"),
-              "--combined", str(ROOT / "reports" / "report_all.html")])
+              "--combined", str(ROOT / "reports" / "report_all.html")] + nopdf)
 
 
 if __name__ == "__main__":

@@ -27,6 +27,7 @@ from .judge import (
     run_judgement,
     station_retest,
     station_retest_weekly,
+    station_weekly_unit_counts,
     weekly_alerts,
 )
 from .models import AnomalyModel, compare_anomaly, compare_retest, rule_cause, rule_retest_skip, train_all
@@ -134,7 +135,7 @@ def process(meas: pd.DataFrame, spec: Spec, bundle: dict | None = None) -> dict:
     weekly = station_retest_weekly(points)
     R.update(points=points, units=u, kp=kp, retest=retest_summary(points), station=station_retest(points, spec),
              weekly=weekly, cpk=cpk_table(points, spec),
-             alerts=weekly_alerts(weekly, kp["point_retest_rate"], spec))
+             alerts=weekly_alerts(weekly, kp["point_retest_rate"], spec, station_weekly_unit_counts(points)))
     return R
 
 

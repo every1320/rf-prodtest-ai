@@ -309,17 +309,58 @@ def retest_summary(points: pd.DataFrame) -> dict:
     }
 
 
-def weekly_alerts(weekly: pd.DataFrame, overall_rate: float, spec: Spec) -> list[str]:
-    """Stations and weeks where the weekly Retest rate exceeded N x the overall average."""
+def station_weekly_unit_counts(points: pd.DataFrame):
+    """Per week x station: units tested and units with at least one first-test Retest, plus the overall unit rate.
+
+    Retests cluster within a unit (one faulty unit can retest many points), so the significance of a
+    weekly excess is judged on units, not points.
+    """
+    td = points["test_date"]
+    cats = pd.to_datetime(pd.Index(td.cat.categories).astype(str))
+    week = (cats.to_period("W").start_time)[td.cat.codes.to_numpy()]
+    d = pd.DataFrame({"week": week, "station": points["station"].astype(str).to_numpy(),
+                      "serial": points["serial"].astype(str).to_numpy(),
+                      "rt": (points["first_status"] == "Retest").to_numpy()})
+    u = d.groupby(["week", "station", "serial"], observed=True)["rt"].any().reset_index()
+    g = u.groupby(["week", "station"])["rt"]
+    return g.sum().unstack("station"), g.size().unstack("station"), float(u["rt"].mean())
+
+
+def _week_ranges(weeks) -> str:
+    """Join consecutive weeks into ranges: '11/02-11/15, 12/07-12/13'."""
+    weeks = sorted(weeks)
+    runs, start, prev = [], weeks[0], weeks[0]
+    for w in weeks[1:]:
+        if w - prev > pd.Timedelta(days=7):
+            runs.append((start, prev))
+            start = w
+        prev = w
+    runs.append((start, prev))
+    return ", ".join(f"{a:%m/%d}-{(b + pd.Timedelta(days=6)):%m/%d}" for a, b in runs)
+
+
+def weekly_alerts(weekly: pd.DataFrame, overall_rate: float, spec: Spec, unit_counts=None, z_min: float = 4.0) -> list[str]:
+    """Stations and weeks where the weekly Retest rate exceeded N x the overall average.
+
+    With unit_counts (from station_weekly_unit_counts) a week must also show a statistically clear excess of
+    units with retests (z > z_min). This keeps small lots, where a station tests only tens of units a week,
+    from raising alerts on random fluctuation.
+    """
     out = []
     if weekly is None or len(weekly) < 2 or overall_rate <= 0:
         return out
     ratio = weekly / overall_rate
+    if unit_counts is not None:
+        k, n, p_unit = unit_counts
+        k, n = k.reindex_like(ratio), n.reindex_like(ratio)
+        z = (k - n * p_unit) / np.sqrt(n * p_unit * (1 - p_unit)) if 0 < p_unit < 1 else ratio * np.inf
+        hit_mask = (ratio > spec.station_alert_ratio) & (z > z_min)
+    else:
+        hit_mask = ratio > spec.station_alert_ratio
     for st in ratio.columns:
-        hit = ratio.index[ratio[st] > spec.station_alert_ratio]
+        hit = ratio.index[hit_mask[st].fillna(False).to_numpy()]
         if len(hit):
-            out.append(f"{st} (weeks {hit.min():%m/%d}-{(hit.max() + pd.Timedelta(days=6)):%m/%d}, "
-                       f"up to {ratio[st].max():.1f}x)")
+            out.append(f"{st} (weeks {_week_ranges(hit)}, up to {ratio.loc[hit, st].max():.1f}x)")
     return out
 
 

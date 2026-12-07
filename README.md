@@ -70,7 +70,7 @@ Test CSV ─▶ Rule judgement ─▶ Features ─▶ 3 AI models ─▶ HTML/PD
 - Retest: only that channel/beam is retested, up to 2 times; if EIRP is still out of window the point fails (a product defect such as gain shortfall when steered)
 - Unit grade = worst of its 45 points (Fail > Retest > Marginal > Pass); a unit with missing points is Retest
 - Limits are inclusive; values are rounded before comparison so float32 storage error (e.g. 28.7 → 28.70000076) never flips a result
-- Station monitoring: alert when the Retest rate over the whole period or **in any week** exceeds 2× the average (catches short equipment drift)
+- Station monitoring: alert when the Retest rate over the whole period or **in any week** exceeds 2× the average (catches short equipment drift). A weekly alert also needs a statistically clear excess of units with retests (z > 4), so small lots do not raise alerts on random noise
 
 ### The three AI models
 
@@ -108,7 +108,7 @@ python -m eta.cli demo        # about 1-2 min, peak memory about 1.8 GB, free li
 | 4 | Process batch 2 with rules + AI (**after AI**), build comparison and combined reports | `reports/batch2_after/`, `reports/report_all.html/.pdf` |
 
 PDFs are created automatically with the Chrome or Edge already on the PC (Edge ships with Windows).
-Turn this off with `--no-pdf`; convert an existing HTML report with `python -m eta.cli pdf --input reports/report_all.html`.
+Turn this off with `--no-pdf` (for example `python -m eta.cli demo --no-pdf`); convert an existing HTML report with `python -m eta.cli pdf --input reports/report_all.html`.
 
 ### Using your own data and spec
 
@@ -146,7 +146,7 @@ The faults below are injected and the ground truth is saved separately (`truth.c
 
 ```bash
 pip install -r requirements-dev.txt
-python -m pytest -q tests        # 27 unit tests (limits, float32 rounding, Retest flow, AI skip, missing points / config errors, PDF)
+python -m pytest -q tests        # 29 unit tests (limits, float32 rounding, Retest flow, AI skip, missing points / config errors, PDF)
 python tests/check_outputs.py    # recomputes the demo results independently from the raw data and compares
 ```
 
