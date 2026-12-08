@@ -96,6 +96,8 @@ needed. Numbers differ slightly from the 50k-unit study below.
 ## Quick start
 
 ```bash
+git clone https://github.com/every1320/rf-prodtest-ai.git
+cd rf-prodtest-ai
 pip install -r requirements.txt
 python -m eta.cli demo        # about 1-2 min, peak memory about 1.8 GB, free libraries only
 ```

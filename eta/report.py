@@ -621,7 +621,7 @@ def build_comparison(before: dict, after: dict, spec: Spec) -> str:
         "<b>Equipment drift</b> was caught by the weekly rule in both batches (not AI). "
         f"Batch 1: {', '.join(b['alerts']) or 'none'} / batch 2: {', '.join(a['alerts']) or 'none'}",
     ]
-    swp, swu, swf = a.get("skip_wrong_points", 0), a.get("skip_wrong_units", 0), a.get("skip_wrong_units_failing_anyway", 0)
+    swp, swu = a.get("skip_wrong_points", 0), a.get("skip_wrong_units", 0)
     if swp == 0:
         c1 = (f"<b>Zero wrong retest skips</b>: every point the AI skipped would not have recovered on retest "
               f"(real data may produce wrong skips - tune the {spec.ai_skip_below:.0%} skip threshold and monitor)")

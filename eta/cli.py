@@ -27,7 +27,6 @@ from pathlib import Path
 import pandas as pd
 
 from .config import load_spec
-from .judge import kpis, run_judgement
 from .pipeline import judge, train
 from .pdf import find_browser, html_to_pdf
 from .simulate import SimParams, simulate
