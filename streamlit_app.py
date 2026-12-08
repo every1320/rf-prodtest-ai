@@ -9,7 +9,6 @@ batch (cached), so no pickled model files are needed.
 """
 from __future__ import annotations
 
-import io
 import os
 import warnings
 
