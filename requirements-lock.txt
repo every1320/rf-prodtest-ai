@@ -1,0 +1,12 @@
+# Exact versions this repository was last tested with (Python 3.13, December 2026).
+# requirements.txt gives the supported range.
+joblib==1.6.0
+matplotlib==3.11.2
+numpy==2.5.3
+pandas==3.0.5
+plotly==7.2.0
+pyarrow==26.0.1
+pytest==9.1.1
+pyyaml==6.0.3
+scikit-learn==1.9.1
+streamlit==1.69.0

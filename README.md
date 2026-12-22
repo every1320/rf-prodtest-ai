@@ -1,6 +1,6 @@
 # RF ProdTest AI — production test judgement + AI analysis for RF modules
 
-[![Open the live demo](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://rf-mfgtest-ai.streamlit.app)
+[![Open the live demo](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://rf-mfgtest-ai.streamlit.app) [![tests](https://github.com/every1320/rf-prodtest-ai/actions/workflows/tests.yml/badge.svg)](https://github.com/every1320/rf-prodtest-ai/actions/workflows/tests.yml)
 
 **Live demo:** <https://rf-mfgtest-ai.streamlit.app>. Build a synthetic production lot and compare rules only vs rules + AI on the same lot, inspect any unit, or upload your own CSV. No install needed. On first start the models train for about 15 s.
 
@@ -21,18 +21,23 @@ what it does not**.
 
 ## Results (batch 1: 50k units before AI / batch 2: 50k units after AI)
 
-| Metric | Batch 1 · before AI | Batch 2 · after AI | Batch 2 processed without AI |
-|---|---|---|---|
-| Final yield | 93.01% | 93.18% | 93.18% |
-| FPY (first-pass yield) | 88.59% | 88.83% | 88.83% |
-| Retests performed | 9,385 | **2,618** | 9,086 |
-| Hidden faults shipped (spec-passing faulty units) | 1,135 | **645** | 1,153 |
-| Automatic fail-cause classification | none (all to FA) | **99.6% accuracy** | (simple rules 95.3%) |
+| Metric | Batch 1 · before AI | Batch 2 · no AI | Batch 2 · with AI | Batch 2 · simple rules instead of AI |
+|---|---|---|---|---|
+| Final yield | 93.01% | 93.18% | 93.18% | 93.18% |
+| FPY (first-pass yield) | 88.59% | 88.83% | 88.83% | 88.83% |
+| Retests performed | 9,385 | 9,086 | **2,618** | 2,611 |
+| Points skipped by mistake (would have recovered) | – | – | **0** | 4 |
+| Hidden faults shipped (spec-passing faulty units) | 1,135 | 1,153 | 645 | **557** (but finds 0 of 50 LO spurs; AI finds 21) |
+| Automatic fail-cause classification | none (all to FA) | none | **99.6% accuracy** | 95.3% |
+
+The simple rules are one-line baselines written by someone who already knows the fault symptoms. Hidden faults: "EVM spread between
+beam states", flagging the same 922 units as the AI.
 
 The AI effect is measured on the same batch 2, processed once without AI and once with AI
 (this removes batch-to-batch differences).
 
-- ✅ **Improved by AI**: **71% fewer retests** (about 54 h, assuming 30 s per point) · **44% fewer hidden faults shipped** · automatic fail-cause classification
+- ✅ **Improved with AI**: **71% fewer retests** (about 54 h, assuming 30 s per point) · **44% fewer hidden faults shipped** · automatic fail-cause classification
+- ⚖️ **Improved by AI beyond simple rules**: cause classification (99.6% vs 95.3%), no wrong retest skips (0 vs 4) and LO-spur faults (21 vs 0 of 50). For the retest count and the total of hidden faults, a simple rule does as well or better
 - ➖ **Not improved by AI**: final yield, FPY, Cpk (yield is set by design and process), equipment drift detection (a rule, not AI)
 - ⚠️ **AI costs**: 414 false-alarm units sent to extra inspection; 0 wrong retest skips here (real data may produce some)
 - 🔍 **Honest limits**: the fault symptoms in synthetic data were designed in advance, so **a well-written simple rule performs about as well**
@@ -148,7 +153,7 @@ The faults below are injected and the ground truth is saved separately (`truth.c
 
 ```bash
 pip install -r requirements-dev.txt
-python -m pytest -q tests        # 29 unit tests (limits, float32 rounding, Retest flow, AI skip, missing points / config errors, PDF)
+python -m pytest -q tests        # 30 tests (limits, float32 rounding, Retest flow, AI skip, missing points / config errors, PDF)
 python tests/check_outputs.py    # recomputes the demo results independently from the raw data and compares
 ```
 
@@ -181,6 +186,15 @@ so 2 batches of 50,000 units run on an ordinary laptop.
 - Everything is based on synthetic data. The AI advantage — catching unanticipated patterns with one model — must be re-validated with real measurements and real FA results.
 - "Hidden faults shipped" can only be counted with ground truth. In production, use field returns and reliability test results instead.
 - Retest time is converted with the assumed value in `config/spec.yaml` (30 s per point).
+
+## How AI was used
+
+The code and most of the text were written with an AI coding assistant (Claude). My part was:
+
+- choosing the topic and setting the requirements and specifications
+- setting the production test conditions from my hands-on RF experience
+- reviewing the results and deciding what to change
+- running and testing the program and the demo
 
 ## License
 Code is released under the [MIT License](LICENSE).

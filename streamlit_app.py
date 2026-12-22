@@ -237,13 +237,13 @@ with tab_full:
 Results of the full study (batch 1: 50,000 units before AI; batch 2: 50,000 units after AI), produced with
 `python -m eta.cli demo`:
 
-| Metric | Batch 1 · before AI | Batch 2 · after AI | Batch 2 without AI |
-|---|---|---|---|
-| Final yield | 93.01 % | 93.18 % | 93.18 % |
-| FPY | 88.59 % | 88.83 % | 88.83 % |
-| Retests performed | 9,385 | **2,618** | 9,086 |
-| Hidden faults shipped | 1,135 | **645** | 1,153 |
-| Fail-cause classification | none | **99.6 %** | rules 95.3 % |
+| Metric | Batch 1 · before AI | Batch 2 · no AI | Batch 2 · with AI | Batch 2 · simple rules instead of AI |
+|---|---|---|---|---|
+| Final yield | 93.01 % | 93.18 % | 93.18 % | 93.18 % |
+| FPY | 88.59 % | 88.83 % | 88.83 % | 88.83 % |
+| Retests performed | 9,385 | 9,086 | **2,618** | 2,611 (4 points skipped by mistake; AI 0) |
+| Hidden faults shipped | 1,135 | 1,153 | 645 | **557** (but finds 0 of 50 LO spurs; AI 21) |
+| Fail-cause classification | none | none | **99.6 %** | 95.3 % |
 """)
     for f, cap in (("summary.png", "Before / after AI summary"),
                    ("evm_vs_lo.png", "LO-spur faults are missed when only the centre channel is tested")):
